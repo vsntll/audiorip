@@ -121,3 +121,30 @@ def preview(video, box, at):
     cv2.imwrite("crop_preview.png", crop(frame, box))
     print("Saved frame_preview.png (red box) and crop_preview.png")
     print("OCR reads:", repr(ocr(crop(frame, box))))
+
+
+def to_spotify(songs, name):
+    import spotipy
+    from spotipy.oauth2 import SpotifyOAuth
+    sp = spotipy.Spotify(auth_manager=SpotifyOAuth(scope="playlist-modify-private"))
+    me = sp.current_user()["id"]
+    pl = sp.user_playlist_create(me, name, public=False,
+                                 description="Songs pulled from a stream VOD")
+    uris, missed = [], []
+    for _, text in songs:
+        res = sp.search(q=text.replace(" - ", " "), type="track", limit=1)
+        items = res["tracks"]["items"]
+        if items:
+            tr = items[0]
+            uris.append(tr["uri"])
+            print(f"+ {tr['name']} - {tr['artists'][0]['name']}   (from: {text})")
+        else:
+            missed.append(text)
+    uris = list(dict.fromkeys(uris))
+    for i in range(0, len(uris), 100):
+        sp.playlist_add_items(pl["id"], uris[i:i + 100])
+    print(f"\nAdded {len(uris)} tracks to '{name}': {pl['external_urls']['spotify']}")
+    if missed:
+        print("Not found (add by hand):")
+        for m in missed:
+            print("  -", m)
