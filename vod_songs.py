@@ -148,3 +148,33 @@ def to_spotify(songs, name):
         print("Not found (add by hand):")
         for m in missed:
             print("  -", m)
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("url", help="YouTube URL, or a local video file")
+    p.add_argument("--every", type=float, default=10, help="seconds between samples")
+    p.add_argument("--box", type=float, nargs=4, default=DEFAULT_BOX,
+                   metavar=("L", "T", "R", "B"), help="crop box as frame fractions")
+    p.add_argument("--preview", action="store_true", help="test the crop box and exit")
+    p.add_argument("--at", type=float, default=600, help="timestamp (s) for --preview")
+    p.add_argument("--spotify", action="store_true", help="create a Spotify playlist")
+    p.add_argument("--playlist", default="Stream songs")
+    a = p.parse_args()
+
+    video = a.url if os.path.exists(a.url) else download(a.url)
+    if a.preview:
+        return preview(video, a.box, a.at)
+
+    songs = extract(video, a.box, a.every)
+    with open("songs.txt", "w", encoding="utf-8") as f:
+        for stamp, text in songs:
+            f.write(f"{stamp}\t{text}\n")
+    print(f"\n{len(songs)} unique songs saved to songs.txt")
+
+    if a.spotify and songs:
+        to_spotify(songs, a.playlist)
+
+
+if __name__ == "__main__":
+    main()
