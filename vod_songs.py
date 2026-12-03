@@ -105,3 +105,19 @@ def extract(video, box, every):
             print(f"... {t / total:.0%} scanned")
     cap.release()
     return songs
+
+
+def preview(video, box, at):
+    cap = cv2.VideoCapture(video)
+    cap.set(cv2.CAP_PROP_POS_MSEC, at * 1000)
+    ok, frame = cap.read()
+    if not ok:
+        sys.exit("Couldn't read that timestamp.")
+    h, w = frame.shape[:2]
+    l, t, r, b = box
+    marked = frame.copy()
+    cv2.rectangle(marked, (int(l * w), int(t * h)), (int(r * w), int(b * h)), (0, 0, 255), 3)
+    cv2.imwrite("frame_preview.png", marked)
+    cv2.imwrite("crop_preview.png", crop(frame, box))
+    print("Saved frame_preview.png (red box) and crop_preview.png")
+    print("OCR reads:", repr(ocr(crop(frame, box))))
