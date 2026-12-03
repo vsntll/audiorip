@@ -27,3 +27,59 @@ Spotify setup for --spotify:
         SPOTIPY_CLIENT_SECRET=...
         SPOTIPY_REDIRECT_URI=http://127.0.0.1:8888/callback
 """
+import argparse
+import os
+import re
+import sys
+
+import cv2
+import pytesseract
+from rapidfuzz import fuzz
+
+# Crop box as fractions of the frame: (left, top, right, bottom).
+# Default = bottom-right corner. Tune with --preview, then --box.
+DEFAULT_BOX = (0.70, 0.85, 1.00, 1.00)
+
+
+def download(url, out="vod.mp4"):
+    if os.path.exists(out):
+        print(f"Using existing {out}")
+        return out
+    import yt_dlp
+    opts = {
+        # 720p is plenty for reading text and keeps the file manageable
+        "format": "bv*[height<=720][ext=mp4]/bv*[height<=720]/best[height<=720]",
+        "outtmpl": out,
+        "quiet": False,
+    }
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        ydl.download([url])
+    return out
+
+
+def crop(frame, box):
+    h, w = frame.shape[:2]
+    l, t, r, b = box
+    return frame[int(t * h):int(b * h), int(l * w):int(r * w)]
+
+
+def ocr(img):
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    gray = cv2.resize(gray, None, fx=2.5, fy=2.5, interpolation=cv2.INTER_CUBIC)
+    # Try normal and inverted (overlays are often light text on dark)
+    best = ""
+    for g in (gray, 255 - gray):
+        _, th = cv2.threshold(g, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+        text = pytesseract.image_to_string(th, config="--psm 6")
+        text = clean(text)
+        if len(text) > len(best):
+            best = text
+    return best
+
+
+def clean(text):
+    lines = [re.sub(r"[^\w\s&'().,!?/:-]", "", ln).strip() for ln in text.splitlines()]
+    lines = [ln for ln in lines if len(ln) >= 2]
+    text = " - ".join(lines)
+    text = re.sub(r"(?i)\b(now playing|playing|song|music)\b:?", "", text)
+    return re.sub(r"\s+", " ", text).strip(" -")
