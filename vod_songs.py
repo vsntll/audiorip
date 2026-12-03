@@ -167,6 +167,10 @@ def main():
     p.add_argument("--spotify", action="store_true", help="create a Spotify playlist")
     p.add_argument("--playlist", default="Stream songs")
     a = p.parse_args()
+    # fail before the long scan, not after it
+    if a.spotify and not all(os.environ.get(k) for k in
+                             ("SPOTIPY_CLIENT_ID", "SPOTIPY_CLIENT_SECRET", "SPOTIPY_REDIRECT_URI")):
+        p.error("--spotify needs SPOTIPY_CLIENT_ID, SPOTIPY_CLIENT_SECRET and SPOTIPY_REDIRECT_URI set")
 
     video = a.url if os.path.exists(a.url) else download(a.url)
     if a.preview:
