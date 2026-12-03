@@ -84,7 +84,7 @@ def ocr(img):
 
 
 def clean(text):
-    lines = [re.sub(r"[^\w\s&'().,!?/:-]", "", ln).strip() for ln in text.splitlines()]
+    lines = [re.sub(r"[^\w\s&'().,!?/:-]|_", "", ln).strip() for ln in text.splitlines()]
     lines = [ln for ln in lines if len(ln) >= 2]
     text = " - ".join(lines)
     text = re.sub(r"(?i)\b(now playing|playing|song|music)\b:?", "", text)
