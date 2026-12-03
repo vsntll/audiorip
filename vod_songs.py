@@ -36,9 +36,15 @@ import cv2
 import pytesseract
 from rapidfuzz import fuzz
 
+# Windows Tesseract installer doesn't add itself to PATH
+_WIN_TESS = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+if os.name == "nt" and os.path.exists(_WIN_TESS):
+    pytesseract.pytesseract.tesseract_cmd = _WIN_TESS
+
 # Crop box as fractions of the frame: (left, top, right, bottom).
-# Default = bottom-right corner. Tune with --preview, then --box.
-DEFAULT_BOX = (0.70, 0.85, 1.00, 1.00)
+# Default = the bottom-right "now playing" text (artist + title), right of
+# the album art and below chat. Tune with --preview, then --box.
+DEFAULT_BOX = (0.868, 0.94, 1.00, 1.00)
 
 
 def download(url, out="vod.mp4"):
