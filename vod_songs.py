@@ -83,3 +83,25 @@ def clean(text):
     text = " - ".join(lines)
     text = re.sub(r"(?i)\b(now playing|playing|song|music)\b:?", "", text)
     return re.sub(r"\s+", " ", text).strip(" -")
+
+
+def extract(video, box, every):
+    cap = cv2.VideoCapture(video)
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30
+    total = cap.get(cv2.CAP_PROP_FRAME_COUNT) / fps
+    songs, t = [], 0.0
+    while t < total:
+        cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
+        ok, frame = cap.read()
+        if not ok:
+            break
+        text = ocr(crop(frame, box))
+        if len(text) >= 4 and not any(fuzz.token_set_ratio(text, s) >= 85 for _, s in songs):
+            stamp = f"{int(t // 3600)}:{int(t % 3600 // 60):02d}:{int(t % 60):02d}"
+            songs.append((stamp, text))
+            print(f"[{stamp}] {text}")
+        t += every
+        if int(t) % 1800 < every:
+            print(f"... {t / total:.0%} scanned")
+    cap.release()
+    return songs
