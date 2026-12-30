@@ -1,5 +1,7 @@
 # audiorip
 
+Project page: [vsntll.github.io/p/audiorip](https://vsntll.github.io/p/audiorip/)
+
 Reads the "now playing" overlay in a stream VOD with OCR, writes the songs to
 `songs.txt`, and can build a private Spotify playlist from them.
 
