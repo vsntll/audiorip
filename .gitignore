@@ -1,0 +1,7 @@
+.env
+.cache*
+__pycache__/
+*.mp4
+*.part
+songs.txt
+*_preview.png
