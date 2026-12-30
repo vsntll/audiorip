@@ -22,7 +22,8 @@ Usage:
 
 Spotify setup for --spotify:
     Create an app at https://developer.spotify.com/dashboard, add the
-    redirect URI http://127.0.0.1:8888/callback, then set:
+    redirect URI http://127.0.0.1:8888/callback, then fill in .env next to
+    this script (real environment variables win over it):
         SPOTIPY_CLIENT_ID=...
         SPOTIPY_CLIENT_SECRET=...
         SPOTIPY_REDIRECT_URI=http://127.0.0.1:8888/callback
@@ -45,6 +46,16 @@ if os.name == "nt" and os.path.exists(_WIN_TESS):
 # Default = the bottom-right "now playing" text (artist + title), right of
 # the album art and below chat. Tune with --preview, then --box.
 DEFAULT_BOX = (0.868, 0.94, 1.00, 1.00)
+
+
+def load_env(path=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env")):
+    # shortcut: plain KEY=value lines only, use python-dotenv if quoting is needed
+    if os.path.exists(path):
+        with open(path, encoding="utf-8-sig") as f:
+            for line in f:
+                key, sep, val = line.strip().partition("=")
+                if sep and not key.startswith("#"):
+                    os.environ.setdefault(key.strip(), val.strip())
 
 
 def download(url, out="vod.mp4"):
@@ -167,6 +178,7 @@ def main():
     p.add_argument("--spotify", action="store_true", help="create a Spotify playlist")
     p.add_argument("--playlist", default="Stream songs")
     a = p.parse_args()
+    load_env()
     # fail before the long scan, not after it
     if a.spotify and not all(os.environ.get(k) for k in
                              ("SPOTIPY_CLIENT_ID", "SPOTIPY_CLIENT_SECRET", "SPOTIPY_REDIRECT_URI")):
